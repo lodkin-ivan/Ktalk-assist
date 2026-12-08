@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Сборка установочного DMG для коллег: «Meetings Digest-<версия>.dmg».
+# Сборка установочного DMG для macOS: «Meetings Digest-<версия>.dmg».
 #  • внутри .app — код проекта и собственный Python (arm64 + Intel), ставить ничего не нужно;
 #  • данные пользователя — в ~/Library/Application Support/Meetings Digest;
 #  • стартовые настройки (seed_config.json) делаются из твоего config.json БЕЗ ключей API

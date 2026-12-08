@@ -101,7 +101,7 @@ LLM-часть: один запрос на встречу, ответ в JSON. �
 
 Тесты: `python3 -m unittest discover -s tests`.
 
-## Установщик для коллег
+## Установщик для macOS
 
 ```bash
 macapp/package.sh                 # → macapp/dist/Meetings Digest-<версия>.dmg
