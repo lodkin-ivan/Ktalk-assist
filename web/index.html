@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Встречи и договорённости</title>
+<style>
+  :root {
+    --bg: #f6f6f4; --card: #fff; --text: #1d1d1b; --muted: #6b6b66; --line: #e4e3de;
+    --accent: #2f6fde; --accent-soft: #e6eefc; --warn: #b5651d; --mine: #1f8a5b; --mine-soft: #e3f3ea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161615; --card: #1f1f1d; --text: #ecebe6; --muted: #9a9993; --line: #33322f;
+            --accent: #6c9cf0; --accent-soft: #233149; --warn: #e0a066; --mine: #4cc38a; --mine-soft: #1d3329; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--text); }
+  header { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line);
+           padding: 12px 24px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  header h1 { font-size: 16px; margin: 0 16px 0 0; }
+  label { color: var(--muted); font-size: 12px; display: flex; flex-direction: column; gap: 2px; }
+  select, input, button { font: inherit; color: var(--text); background: var(--card);
+                          border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+  button { cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  #status { color: var(--muted); font-size: 12px; margin-left: auto; max-width: 420px; }
+  main { max-width: 1200px; margin: 0 auto; padding: 20px 24px 60px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .tile .v { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tile .k { color: var(--muted); font-size: 12px; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; }
+  @media (max-width: 900px) { .cols { grid-template-columns: 1fr; } }
+  section h2 { font-size: 15px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 10px; flex-wrap: wrap; }
+  .tabs button { border-radius: 999px; padding: 3px 12px; }
+  .tabs button.on { background: var(--accent-soft); border-color: var(--accent); }
+  .ag { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+  .ag.mine { border-left: 3px solid var(--mine); }
+  .ag .what { font-weight: 600; }
+  .ag .meta { color: var(--muted); font-size: 12px; margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+  .ag .meta a { color: var(--accent); cursor: pointer; text-decoration: none; }
+  .pill { background: var(--mine-soft); color: var(--mine); border-radius: 4px; padding: 0 6px; }
+  .dl { color: var(--warn); }
+  .ag blockquote { margin: 6px 0 0; padding-left: 8px; border-left: 2px solid var(--line); color: var(--muted); font-size: 12px; }
+  .day { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+  .day .hd { display: flex; justify-content: space-between; align-items: baseline; cursor: pointer; }
+  .day .hd b { font-variant-numeric: tabular-nums; }
+  .bar { position: relative; height: 14px; background: var(--bg); border-radius: 4px; margin: 8px 0 2px; overflow: hidden; }
+  .bar span { position: absolute; top: 0; bottom: 0; background: var(--accent); opacity: .75; border-radius: 2px; }
+  .ticks { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); }
+  .day ul { margin: 6px 0 0; padding: 0; list-style: none; }
+  .day.closed ul { display: none; }
+  .day li { padding: 4px 6px; margin: 0 -6px; border-top: 1px dashed var(--line); font-size: 13px; border-radius: 6px; }
+  .day li.hov { background: var(--accent-soft); }
+  .mtitle { color: var(--text); font-weight: 600; cursor: pointer; text-decoration: none; border-radius: 3px; }
+  .mtitle.auto { font-weight: 500; font-style: italic; }
+  .mtitle:hover, .hov .mtitle, a.hov { color: var(--accent); text-decoration: underline; }
+  .bar span { cursor: pointer; }
+  .bar span.hov { opacity: 1; box-shadow: 0 0 0 2px var(--text); z-index: 1; }
+  .ed { border: none; background: none; padding: 0 3px; cursor: pointer; color: var(--muted); opacity: 0; font-size: 12px; }
+  li:hover .ed, .dh:hover .ed { opacity: 1; }
+  .title-input { font: inherit; font-weight: 600; width: min(420px, 60vw); padding: 1px 6px; }
+  .src { font-size: 10px; color: var(--muted); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; margin-left: 4px; }
+  #dlg[open] { display: flex; flex-direction: column; overflow: hidden; height: 86vh; }
+  #dlg .dh { position: static; flex: none; }
+  #dlg .db { overflow: auto; flex: 1; }
+  .mtabs { display: flex; gap: 4px; padding: 8px 16px 0; border-bottom: 1px solid var(--line); background: var(--card); flex: none; }
+  .mtabs button { border-radius: 6px 6px 0 0; border-bottom: none; }
+  .mtabs button.on { background: var(--accent-soft); border-color: var(--accent); }
+  .spk { display: grid; grid-template-columns: 200px 1fr 46px; gap: 8px; align-items: center; font-size: 13px; margin: 3px 0; }
+  .spk .b { height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+  .spk .b i { display: block; height: 100%; background: var(--accent); }
+  .spk.me .b i { background: var(--mine); } .spk.me { font-weight: 600; }
+  .sm h4 { margin: 14px 0 4px; font-size: 13px; }
+  .sm ul { margin: 2px 0; padding-left: 18px; }
+  .sm .lead { font-size: 14px; background: var(--bg); border-radius: 8px; padding: 10px 12px; }
+  .muted { color: var(--muted); }
+  .empty { color: var(--muted); padding: 12px 0; }
+  .warn { background: var(--accent-soft); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; font-size: 13px; }
+  dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text);
+           width: min(900px, 94vw); max-height: 86vh; padding: 0; }
+  dialog::backdrop { background: rgba(0,0,0,.35); }
+  dialog .dh { position: sticky; top: 0; background: var(--card); padding: 12px 16px; border-bottom: 1px solid var(--line);
+               display: flex; justify-content: space-between; gap: 12px; }
+  dialog .db { padding: 8px 16px 16px; }
+  .ln { padding: 2px 0; } .ln .t { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 6px; }
+  .ln .s { font-weight: 600; margin-right: 4px; } .ln.me .s { color: var(--mine); }
+  .ln.hl { background: var(--accent-soft); }
+  .pv { display: grid; grid-template-columns: 200px 1fr; gap: 16px; }
+  .pv-list button { display: block; width: 100%; text-align: left; margin-bottom: 4px; }
+  .pv-list button.on { background: var(--accent-soft); border-color: var(--accent); }
+  .pv-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pv-form label.wide { grid-column: 1 / -1; }
+  .pv-form input[type=text], .pv-form input[type=password], .pv-form input[type=number] { width: 100%; }
+  .pv-form .chk { flex-direction: row; align-items: center; gap: 6px; color: var(--text); font-size: 13px; }
+  .pv-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
+  .pv-test { font-size: 12px; margin-top: 8px; white-space: pre-wrap; word-break: break-word; }
+  .ver { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; margin-bottom: 6px; }
+  .ver.shown { border-color: var(--mine); }
+  .ver summary { cursor: pointer; font-size: 13px; }
+  .ver ul { margin: 6px 0 2px; padding-left: 18px; font-size: 13px; }
+  .vbtns { float: right; display: inline-flex; gap: 4px; }
+  .vbtns button { font-size: 12px; padding: 1px 8px; }
+  .ok { color: var(--mine); } .bad { color: var(--warn); }
+  @media (max-width: 700px) { .pv { grid-template-columns: 1fr; } }
+  .views { display: flex; gap: 4px; margin-bottom: 14px; }
+  .views button { border-radius: 999px; padding: 4px 14px; font-weight: 600; }
+  .views button.on { background: var(--accent-soft); border-color: var(--accent); }
+  .ag .acts { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; flex: none;
+              white-space: nowrap; font-weight: 400; font-size: 12px; }
+  .ag .acts button { font-size: 12px; font-weight: 400; line-height: 1.3; padding: 2px 8px; color: var(--muted); }
+  .ag .acts button:hover { color: var(--accent); border-color: var(--accent); }
+  .ag .acts .pill { white-space: nowrap; line-height: 1.6; }
+  .ag.hid { opacity: .55; }
+  .pill.b { background: var(--accent-soft); color: var(--accent); cursor: pointer; }
+  .board-bar { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+  @media (max-width: 900px) { .board { grid-template-columns: 1fr; } }
+  .bcol { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-height: 160px; }
+  .bcol.over { border-color: var(--accent); background: var(--accent-soft); }
+  .bcol h3 { font-size: 14px; margin: 0 0 8px; display: flex; justify-content: space-between; }
+  .card { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; cursor: grab; }
+  .card.dragging { opacity: .4; }
+  .card.mine { border-left: 3px solid var(--mine); }
+  .card .what { font-weight: 600; }
+  .card .meta { color: var(--muted); font-size: 12px; margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+  .card .late { color: #c0392b; font-weight: 600; }
+  .card details { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .card .row { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; flex-wrap: wrap; }
+  .card .row input[type=text] { flex: 1; min-width: 120px; font-size: 12px; padding: 2px 6px; }
+  .card .row a { color: var(--accent); }
+  .card .mv { margin-left: auto; display: inline-flex; gap: 4px; }
+  .card .mv button { font-size: 12px; padding: 0 7px; }
+  .card.merge { outline: 2px dashed var(--accent); outline-offset: 2px; background: var(--accent-soft); }
+  .card .ttl { display: flex; gap: 6px; align-items: flex-start; }
+  .card .ttl .what { flex: 1; }
+  .card .ttl input { flex: 1; font: inherit; font-weight: 600; padding: 1px 6px; }
+  .card .cnt { font-size: 11px; color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 0 6px; white-space: nowrap; }
+  .card ul.gi { list-style: none; margin: 6px 0 0; padding: 0; }
+  .card ul.gi li { border-top: 1px dashed var(--line); padding: 5px 0 3px; font-size: 13px; }
+  .card ul.gi li .it { display: flex; gap: 6px; align-items: flex-start; }
+  .card ul.gi li .it span:first-child { flex: 1; }
+  .card ul.gi li .meta { margin-top: 2px; }
+  .card .ib { border: none; background: none; padding: 0 3px; color: var(--muted); font-size: 12px; cursor: pointer; }
+  .card .ib:hover { color: var(--accent); }
+  .ag .acts select { font-size: 12px; padding: 1px 4px; color: var(--muted); max-width: 120px; }
+  #dlgAgBar { margin-top: 6px; }
+  #dlgAgBar .tabs { margin-bottom: 6px; }
+  #dlgAgBar .ctl { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; font-size: 13px; }
+  #dlgAg h4.grp { margin: 12px 0 6px; font-size: 13px; }
+  #dlgAg + #vers { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 4px; }
+  .help h3 { margin: 18px 0 6px; font-size: 15px; } .help p, .help li { line-height: 1.5; }
+  .help ul, .help ol { padding-left: 22px; margin: 6px 0; } .help code { background: var(--accent-soft); padding: 0 4px; border-radius: 4px; }
+  .help .check { list-style: none; padding: 0; } .help .check li { padding: 3px 0; }
+  .help kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font: 12px ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Встречи и договорённости</h1>
+  <label>Я<select id="me"></select></label>
+  <label>С<input type="date" id="from"></label>
+  <label>По<input type="date" id="to"></label>
+  <label>&nbsp;<span style="display:flex;gap:4px">
+    <button data-range="today">Сегодня</button><button data-range="yesterday">Вчера</button><button data-range="7">7 дн</button><button data-range="30">30 дн</button><button data-range="0">Всё</button>
+  </span></label>
+  <label>LLM<span style="display:flex;gap:4px"><select id="prov"></select><button id="provBtn" title="Настройки LLM">⚙ LLM</button></span></label>
+  <label>&nbsp;<button class="primary" id="run">Извлечь договорённости</button></label>
+  <span style="display:flex;flex-direction:column;gap:2px;margin-top:10px;font-size:12px">
+    <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" id="full"> весь текст</label>
+    <label style="flex-direction:row;align-items:center;gap:4px" title="Сделать новую версию договорённостей для уже обработанных встреч (старые версии сохраняются)"><input type="checkbox" id="force"> заново</label>
+  </span>
+  <div id="status"></div>
+  <button id="appBtn" title="Настройки приложения: папка, автоматика и уведомления">⚙</button>
+  <button id="helpBtn" title="Справка">?</button>
+</header>
+<main>
+  <div class="views" id="views"><button data-view="main">Обзор</button><button data-view="board">Доска</button></div>
+  <div id="view-board" style="display:none">
+    <div class="board-bar">
+      <label class="chk" style="flex-direction:row;align-items:center;gap:4px;color:var(--text);font-size:13px"><input type="checkbox" id="bMine"> только мои</label>
+      <input id="bq" placeholder="Поиск по доске…" style="flex:1;max-width:360px">
+      <span class="muted" style="font-size:12px">Перетаскивай карточки между колонками или жми ← →. Перетащи карточку на другую — они объединятся в одну задачу. Договорённости добавляются из «Обзора»: «+ на доску» или «в задачу…».</span>
+    </div>
+    <div class="board" id="board"></div>
+  </div>
+  <div id="view-main">
+  <div class="tiles" id="tiles"></div>
+  <div class="cols">
+    <section>
+      <h2>Договорённости</h2>
+      <div id="pending"></div>
+      <div class="tabs" id="tabs"></div>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+        <input id="q" placeholder="Поиск по тексту…" style="flex:1">
+        <label class="chk" style="flex-direction:row;align-items:center;gap:4px;white-space:nowrap" title="Показать договорённости, отмеченные как неактуальные"><input type="checkbox" id="showHidden"> скрытые</label>
+      </div>
+      <div id="agreements"></div>
+    </section>
+    <section>
+      <h2>Время на встречах по дням</h2>
+      <div id="days"></div>
+    </section>
+  </div>
+  </div>
+</main>
+<dialog id="dlg"><div class="dh"><div id="dlgTitle"></div><button onclick="dlg.close()">✕</button></div>
+  <div class="mtabs" id="mtabs">
+    <button data-mtab="summary">Саммари</button><button data-mtab="versions">Договорённости</button><button data-mtab="transcript">Расшифровка</button>
+  </div>
+  <div class="db"><div id="tab-summary"></div><div id="tab-versions"><div id="dlgAgBar"></div><div id="dlgAg"></div><div id="vers"></div></div><div id="tab-transcript"></div></div>
+</dialog>
+
+<dialog id="pdlg"><div class="dh"><b>Провайдеры LLM</b><button onclick="pdlg.close()">✕</button></div>
+<div class="db"><div class="pv">
+  <div class="pv-list"><div id="pvList"></div><button id="pvAdd">+ Добавить</button></div>
+  <div>
+    <div class="pv-form">
+      <label class="wide">Название<input type="text" id="f_name"></label>
+      <label class="wide">Base URL (OpenAI-совместимый, без /chat/completions)<input type="text" id="f_base_url" placeholder="https://host/v1"></label>
+      <label>Модель<input type="text" id="f_model"></label>
+      <label>Ключ API<input type="password" id="f_api_key" autocomplete="off"></label>
+      <label>Или env-переменная с ключом<input type="text" id="f_api_key_env" placeholder="LLM_API_KEY"></label>
+      <label>Temperature<input type="number" id="f_temperature" step="0.1" min="0" max="2"></label>
+      <label>Макс. символов на запрос<input type="number" id="f_max_chars" step="1000" min="2000"></label>
+      <label>Таймаут, с<input type="number" id="f_timeout" step="10" min="10"></label>
+      <label>Рассуждения (reasoning_effort)<select id="f_reasoning_effort">
+        <option value="">не передавать</option><option value="none">none — выключить</option>
+        <option value="low">low</option><option value="medium">medium</option><option value="high">high</option></select></label>
+      <label class="chk"><input type="checkbox" id="f_json_mode"> JSON mode (response_format)</label>
+      <label class="chk"><input type="checkbox" id="f_verify_ssl"> Проверять SSL-сертификат</label>
+      <label class="chk wide"><input type="checkbox" id="f_api_key_clear"> Удалить сохранённый ключ</label>
+    </div>
+    <div class="pv-actions">
+      <button class="primary" id="pvSave">Сохранить</button>
+      <button id="pvTest">Проверить связь</button>
+      <button id="pvActive">Сделать активным</button>
+      <button id="pvDel" style="margin-left:auto">Удалить</button>
+    </div>
+    <div class="pv-test" id="pvTestOut"></div>
+  </div>
+</div></div></dialog>
+
+<dialog id="adlg" style="width:min(560px,94vw)"><div class="dh"><b>Настройки</b><button onclick="adlg.close()">✕</button></div>
+<div class="db">
+  <div class="pv-form" style="grid-template-columns:1fr">
+    <label>Папка с расшифровками (.jsonl)
+      <span style="display:flex;gap:6px"><input type="text" id="a_transcripts_dir" style="flex:1" spellcheck="false">
+      <button type="button" id="aPick">Выбрать…</button></span></label>
+    <div class="muted" style="font-size:12px" id="a_dir_hint"></div>
+    <hr style="border:0;border-top:1px solid #ddd;margin:4px 0">
+    <label class="chk"><input type="checkbox" id="a_auto_refresh"> Автообновление: новые встречи появляются сами (проверка раз в минуту)</label>
+    <label class="chk"><input type="checkbox" id="a_auto_extract"> Автоизвлечение договорённостей по завершившимся встречам</label>
+    <label style="margin-left:24px">Встреча считается завершённой, если файл не менялся, мин
+      <input type="number" id="a_auto_extract_idle_min" min="1" max="240" style="width:90px"></label>
+    <label style="margin-left:24px">Обрабатывать автоматически встречи не старше, ч
+      <input type="number" id="a_auto_extract_window_h" min="1" max="720" style="width:90px"></label>
+    <div class="muted" style="font-size:12px;margin-left:24px">Используется активный провайдер LLM и только встречи, где есть выбранный «я».</div>
+    <label class="chk"><input type="checkbox" id="a_notifications"> Уведомления <span class="os-name">macOS</span> о договорённостях, где я исполнитель или адресат</label>
+    <label class="chk" id="a_login_row"><input type="checkbox" id="a_launch_at_login"> Запускать приложение при входе в систему</label>
+    <div class="muted" style="font-size:12px" id="a_login_hint"></div>
+  </div>
+  <div class="pv-actions"><button class="primary" id="aSave">Сохранить</button><span id="aOut" class="pv-test"></span></div>
+</div></dialog>
+
+<dialog id="hdlg" style="width:min(760px,94vw)"><div class="dh"><b>Справка · Meetings Digest <span id="hVer" class="muted" style="font-weight:normal"></span></b><button onclick="hdlg.close()">✕</button></div>
+<div class="db help">
+  <p><b>Meetings Digest</b> разбирает расшифровки встреч (файлы <code>.jsonl</code> из Ktalk-assist) и показывает:
+  сколько времени за день ты провёл на встречах, о чём договорились на каждой встрече, кто что кому обещал и к какому сроку,
+  а также краткое содержание любой встречи.</p>
+
+  <h3>С чего начать</h3>
+  <ul class="check" id="hCheck"></ul>
+  <ol>
+    <li><b>Папка с расшифровками.</b> ⚙ → «Папка с расшифровками». По умолчанию берётся
+      <code>~/Library/Application Support/ktalk-assist/transcripts</code>. Кнопка «Выбрать…» открывает окно выбора папки.</li>
+    <li><b>Выбери себя</b> в списке «Я» вверху. В скобках указано, на скольких встречах был человек; первыми идут самые частые.</li>
+    <li><b>Подключи LLM:</b> «⚙ LLM» → провайдер → адрес API, модель и ключ → «Проверить». Подходит любой OpenAI-совместимый API
+      (корпоративный шлюз, OpenAI, LM Studio, Ollama и т.п.). Провайдеров может быть несколько, переключаются списком «LLM».</li>
+    <li>Нажми <b>«Извлечь договорённости»</b>. Обрабатываются только новые встречи, уже разобранные берутся из кеша.</li>
+  </ol>
+
+  <h3>Время на встречах</h3>
+  <ul>
+    <li>Время встречи считается от первой до последней реплики в расшифровке.</li>
+    <li>Встреча засчитывается тебе, если ты есть в списке участников, даже если ты молчал.</li>
+    <li>Пересекающиеся встречи за день не суммируются дважды: интервалы объединяются, а время пересечений показано отдельно.</li>
+    <li>«Говорил я» — твоя доля речи по объёму текста.</li>
+    <li>Фильтр по датам: поля «С» и «По» или кнопки «Сегодня», «Вчера», «7 дн», «30 дн», «Всё».</li>
+  </ul>
+
+  <h3>Договорённости</h3>
+  <ul>
+    <li>Сначала алгоритм без LLM находит фрагменты с признаками договорённостей («сделаю», «пришлю до пятницы», «договорились»…)
+      и вырезает мусор, остаётся примерно треть текста. Только эти фрагменты уходят в LLM, она формулирует договорённости:
+      что сделать, кто делает, для кого, срок и цитату.</li>
+    <li>Вкладки: <b>«Я обещал»</b> (исполнитель — ты), <b>«Мне обещали»</b> (ты адресат), «Прочие», «Все». Есть поиск по тексту.</li>
+    <li>Галочка «весь текст» отправляет в LLM всю расшифровку целиком: точнее, но дольше и дороже.
+      «Заново» делает новую версию для уже разобранных встреч.</li>
+    <li><b>Версии.</b> Повторный прогон ничего не затирает. В карточке встречи на вкладке «Версии» можно сравнить прогоны
+      разными моделями, закрепить лучший 📌 или удалить лишний.</li>
+  </ul>
+
+  <h3>Доска договорённостей</h3>
+  <ul>
+    <li>Вкладка <b>«Доска»</b> вверху — простая канбан-доска: «Новые», «В работе», «Готово».</li>
+    <li>Договорённость попадает на доску вручную: кнопка <b>«+ на доску»</b> в списке на «Обзоре». После этого в списке видно, в какой она колонке.</li>
+    <li>Карточки перетаскиваются мышью между колонками или кнопками ← →.</li>
+    <li><b>Несколько договорённостей в одну задачу:</b> перетащи одну карточку на другую (подсветится пунктиром) —
+      они объединятся. Добавить договорённость в уже существующую задачу можно прямо из списка: «в задачу…».
+      У задачи можно поменять название (✎), а договорённость — вынести обратно в отдельную карточку (↗).</li>
+    <li>Галочка <b>«задача создана»</b> отмечает, что по договорённости заведена задача; рядом можно вписать номер или ссылку (ссылка станет кликабельной).</li>
+    <li><b>«Неактуально»</b> (🗑 на доске или ✕ в списке) убирает договорённость с доски и скрывает её в списке.
+      Вернуть: галочка «скрытые» над списком → «Вернуть».</li>
+    <li>Карточка — копия договорённости: она остаётся на доске, даже если извлечь договорённости заново или удалить версию.</li>
+  </ul>
+
+  <h3>Карточка встречи</h3>
+  <ul>
+    <li>Нажми на встречу в списке дней или на таймлайне, откроется карточка.</li>
+    <li><b>«Саммари»</b>: статистика (длительность, кто сколько говорил) и по кнопке — краткое содержание от LLM:
+      темы, решения, открытые вопросы.</li>
+    <li><b>«Версии»</b>: прогоны извлечения договорённостей. <b>«Расшифровка»</b>: очищенный текст встречи.</li>
+    <li><b>Название встречи</b> подбирается автоматически по ключевым словам, а после саммари его даёт LLM.
+      Если название неудачное, нажми ✎ и введи своё: оно сохранится и не будет перезаписано.</li>
+  </ul>
+
+  <h3>Приложение для Windows</h3>
+  <ul>
+    <li>Значок в трее (у часов) показывает время на встречах сегодня. Клик по значку открывает окно, правый клик — меню:
+      извлечь договорённости по новым встречам, настройки, справка, выход. Если закрыть окно, приложение продолжит
+      работать в трее.</li>
+    <li>Окно открывается через Microsoft Edge в режиме приложения, отдельно от твоего обычного браузера.</li>
+    <li>Настройки (⚙) — те же, что на Mac; уведомления приходят как уведомления Windows. Клик по уведомлению открывает встречу.</li>
+    <li>Горячие клавиши: <kbd>Ctrl+R</kbd> или <kbd>F5</kbd> — обновить.</li>
+  </ul>
+
+  <h3>Приложение для Mac</h3>
+  <ul>
+    <li>Значок в строке меню показывает время на встречах сегодня и состояние обработки. Из него можно открыть окно
+      или запустить извлечение по новым встречам. Если закрыть окно, приложение продолжит работать в строке меню;
+      полностью выйти можно через «Выйти» в меню значка или <kbd>⌘Q</kbd>.</li>
+    <li>⚙ → настройки, каждую функцию можно выключить:
+      <ul>
+        <li><b>автообновление</b> — новые встречи появляются сами, проверка раз в минуту;</li>
+        <li><b>автоизвлечение</b> — договорённости по только что закончившимся встречам с тобой разбираются сами;
+          встреча считается закончившейся, когда файл не менялся N минут;</li>
+        <li><b>уведомления macOS</b> — о новых договорённостях, где ты исполнитель или адресат;</li>
+        <li><b>запуск при входе</b> в систему.</li>
+      </ul></li>
+    <li>Горячие клавиши: <kbd>⌘,</kbd> настройки, <kbd>⌘R</kbd> обновить, <kbd>⌘?</kbd> справка.</li>
+  </ul>
+
+  <h3>Данные и приватность</h3>
+  <ul>
+    <li>Всё работает локально: сервер слушает только <code>127.0.0.1</code>, расшифровки никуда не копируются.</li>
+    <li>В LLM уходят только фрагменты текста встречи и список участников, и только выбранному тобой провайдеру.
+      Для чувствительных встреч можно использовать локальную модель (LM Studio, Ollama).</li>
+    <li>Настройки, ключи API (файл доступен только твоей учётной записи) и результаты лежат в папке
+      <code id="hData">…</code>. Удали её, чтобы начать с чистого листа.</li>
+  </ul>
+
+  <h3>Если что-то не работает</h3>
+  <ul>
+    <li><b>Пустой список «Я» или нет встреч</b> — проверь папку в ⚙: под полем видно число найденных файлов.</li>
+    <li><b>Ошибка LLM</b> — «⚙ LLM» → «Проверить». 401: неверный ключ. 404: неверный адрес или модель.
+      Таймаут: модель медленная (увеличь таймаут) или недоступна сеть/VPN.
+      Для локальных моделей с «размышлениями» (Qwen и т.п.) поставь reasoning_effort = <code>none</code>.</li>
+    <li><b>Приложение не открывается</b> («не удалось проверить разработчика») — правый клик по приложению → «Открыть»
+      или Системные настройки → Конфиденциальность и безопасность → «Всё равно открыть».</li>
+    <li>Лог приложения: <code>~/Library/Logs/MeetingsDigest.log</code>.</li>
+  </ul>
+
+  <h3>Контакты</h3>
+  <p>Вопросы, ошибки и предложения — в Issues репозитория проекта на GitHub.</p>
+</div></dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = ms => { const m = Math.round(ms / 60000); return m >= 60 ? `${Math.floor(m/60)} ч ${String(m%60).padStart(2,"0")} мин` : `${m} мин`; };
+const api = (p, opt) => fetch(p, opt).then(r => r.json());
+let state = { tab: "i_promised", ag: null, days: [], board: [], view: localStorage.getItem("view") || "main" };
+const COLS = [["new", "Новые"], ["doing", "В работе"], ["done", "Готово"]];
+const COL_NAME = Object.fromEntries(COLS);
+const post = (p, body) => api(p, { method: "POST", body: JSON.stringify(body) });
+const TABS = [["i_promised","Я обещал"],["promised_to_me","Мне обещали"],["other","Прочие"],["all","Все"]];
+
+function params() {
+  const p = new URLSearchParams({ me: $("#me").value });
+  if ($("#from").value) p.set("from", $("#from").value);
+  if ($("#to").value) p.set("to", $("#to").value);
+  return p;
+}
+
+async function init() {
+  const [cfg, people] = await Promise.all([api("/api/config"), api("/api/people")]);
+  const saved = localStorage.getItem("me") || cfg.me;
+  $("#me").innerHTML = people.map(p => `<option value="${esc(p.name)}">${esc(p.name)} (${p.meetings})</option>`).join("");
+  if (saved && people.some(p => p.name === saved)) $("#me").value = saved;
+  $("#from").value = localStorage.getItem("from") || "";
+  $("#to").value = localStorage.getItem("to") || "";
+  setProviders(cfg);
+  $("#prov").onchange = async () => {
+    await api("/api/providers/active", { method: "POST", body: JSON.stringify({ id: $("#prov").value }) });
+    providerStatus();
+  };
+  $("#provBtn").onclick = openProviders;
+  $("#me").onchange = () => { localStorage.setItem("me", $("#me").value);
+    api("/api/me", { method: "POST", body: JSON.stringify({ me: $("#me").value }) }); load(); };
+  for (const id of ["from", "to"]) $("#" + id).onchange = () => { localStorage.setItem(id, $("#" + id).value); load(); };
+  // локальная дата (toISOString дал бы UTC — ночью по Москве это вчерашний день)
+  const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return ymd(d); };
+  document.querySelectorAll("[data-range]").forEach(b => b.onclick = () => {
+    const r = b.dataset.range;
+    if (r === "today") { $("#from").value = $("#to").value = daysAgo(0); }
+    else if (r === "yesterday") { $("#from").value = $("#to").value = daysAgo(1); }
+    else if (r === "0") { $("#from").value = ""; $("#to").value = ""; }
+    else { $("#from").value = daysAgo(+r - 1); $("#to").value = daysAgo(0); }
+    localStorage.setItem("from", $("#from").value); localStorage.setItem("to", $("#to").value); load();
+  });
+  $("#q").oninput = renderAgreements;
+  $("#showHidden").onchange = renderAgreements;
+  $("#bq").oninput = renderBoard;
+  $("#bMine").checked = localStorage.getItem("boardMine") === "1";
+  $("#bMine").onchange = () => { localStorage.setItem("boardMine", $("#bMine").checked ? "1" : ""); renderBoard(); };
+  document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => showView(b.dataset.view));
+  showView(state.view);
+  $("#run").onclick = run;
+  load();
+  poll();
+  if (!localStorage.getItem("helpSeen") || !people.length) openHelp();
+  appSt = await api("/api/app-settings");
+  rev = (await api("/api/rev")).rev;
+  setupAutoRefresh();
+  setupWinShell();
+}
+
+// ---------- команды от оболочки Windows (значок в трее) ----------
+function setupWinShell() {
+  if (appSt.platform !== "win") return;
+  document.querySelectorAll(".os-name").forEach(e => e.textContent = "Windows");
+  let last = 0, primed = false;
+  const run = c => {
+    if (c.title === "meeting" && c.body) openMeeting(c.body, "summary");
+    else if (c.title === "settings") openAppSettings();
+    else if (c.title === "help") openHelp();
+    else if (c.title === "poll") poll();
+  };
+  // окно, открытое из трея, получает команду в адресе: #meeting=<id>, #settings, #help
+  const hm = location.hash.match(/^#(meeting|settings|help)(?:=(.+))?$/);
+  if (hm) { run({ title: hm[1], body: hm[2] ? decodeURIComponent(hm[2]) : "" }); history.replaceState(null, "", location.pathname); }
+  const tick = async () => {
+    try {
+      const r = await api("/api/ui?after=" + last);
+      for (const c of r.commands || []) { if (primed) run(c); last = Math.max(last, c.id); }
+      primed = true;  // первый опрос: накопившиеся раньше команды не выполняем
+    } catch (e) {}
+  };
+  tick();
+  setInterval(tick, 2000);
+}
+
+async function load() {
+  const p = params();
+  const [d, a, b] = await Promise.all([api("/api/days?" + p), api("/api/agreements?" + p), api("/api/board")]);
+  state.days = d.days; state.weeks = d.weeks; state.ag = a; state.board = b.cards || [];
+  renderTiles(); renderDays(); renderAgreements(); renderBoard();
+}
+
+function renderTiles() {
+  const days = state.days, a = state.ag;
+  const total = days.reduce((s, d) => s + d.total_ms, 0);
+  const n = days.reduce((s, d) => s + d.meetings.length, 0);
+  const max = days.reduce((m, d) => d.total_ms > m.total_ms ? d : m, { total_ms: 0 });
+  const tiles = [
+    [fmt(total), `на встречах за ${days.length} дн`],
+    [days.length ? fmt(total / days.length) : "—", "в среднем в день"],
+    [n, "встреч"],
+    [max.date ? fmt(max.total_ms) : "—", max.date ? `максимум: ${max.date}` : "максимум"],
+    [a.i_promised.filter(x => !x.hidden).length, "я обещал"],
+    [a.promised_to_me.filter(x => !x.hidden).length, "мне обещали"],
+  ];
+  $("#tiles").innerHTML = tiles.map(([v, k]) => `<div class="tile"><div class="v">${esc(v)}</div><div class="k">${esc(k)}</div></div>`).join("");
+}
+
+function titleLink(m, tab, extra = "") {
+  const cls = m.title_source === "auto" ? "mtitle auto" : "mtitle";
+  const hint = m.title_source === "auto" ? "Название подобрано по ключевым словам" : m.title_source === "llm" ? "Название от LLM" : "Название задано вручную";
+  return `<a class="${cls}" data-open="${m.id}" data-tab="${tab}" data-hl="${m.id}" title="${hint}" ${extra}>${esc(m.title)}</a>`;
+}
+
+function renderDays() {
+  const days = [...state.days].reverse();
+  if (!days.length) { $("#days").innerHTML = `<div class="empty">Встреч нет</div>`; return; }
+  // общая шкала часов для всех дней
+  let lo = 24, hi = 0;
+  for (const d of days) for (const m of d.meetings) {
+    const s = new Date(m.start_ms), e = new Date(m.end_ms);
+    lo = Math.min(lo, s.getHours()); hi = Math.max(hi, e.getHours() + 1);
+  }
+  lo = Math.min(lo, 9); hi = Math.max(hi, 19);
+  const span = (hi - lo) * 36e5;
+  const ticks = []; for (let h = lo; h <= hi; h += 2) ticks.push(`<span>${h}</span>`);
+  $("#days").innerHTML = days.map(d => {
+    const base = new Date(d.date + "T00:00:00").getTime() + lo * 36e5;
+    const bars = d.meetings.map(m => {
+      const l = (m.start_ms - base) / span * 100, w = Math.max(0.6, (m.end_ms - m.start_ms) / span * 100);
+      return `<span style="left:${l}%;width:${w}%" data-hl="${m.id}" data-open="${m.id}" data-tab="summary" title="${m.start}–${m.end} · ${esc(m.title)}"></span>`;
+    }).join("");
+    const ov = d.overlap_ms > 30000 ? ` · пересечения ${fmt(d.overlap_ms)}` : "";
+    const items = d.meetings.map(m => `<li data-hl="${m.id}"><span class="muted">${m.start}–${m.end}</span>
+        ${titleLink(m, "summary")}<button class="ed" data-edit="${m.id}" title="Переименовать">✎</button>
+        <span class="muted">· ${Math.round(m.duration_min)} мин · ${esc(m.participants.join(", "))}</span></li>`).join("");
+    return `<div class="day"><div class="hd"><span>${d.date} <span class="muted">${d.weekday} · ${d.meetings.length} встреч${ov}
+        · моя речь ${Math.round(d.my_speech_share * 100)}%</span></span><b>${d.total}</b></div>
+      <div class="bar">${bars}</div><div class="ticks">${ticks.join("")}</div><ul>${items}</ul></div>`;
+  }).join("");
+  document.querySelectorAll(".day .hd").forEach(h => h.onclick = () => h.parentElement.classList.toggle("closed"));
+}
+
+function renderAgreements() {
+  const a = state.ag; if (!a) return;
+  const showHidden = $("#showHidden").checked;
+  const vis = l => showHidden ? l : l.filter(x => !x.hidden);
+  const lists = { i_promised: vis(a.i_promised), promised_to_me: vis(a.promised_to_me), other: vis(a.other) };
+  lists.all = [...lists.i_promised, ...lists.promised_to_me, ...lists.other];
+  $("#tabs").innerHTML = TABS.map(([k, t]) => `<button data-tab="${k}" class="${state.tab === k ? "on" : ""}">${t} · ${lists[k].length}</button>`).join("");
+  $("#tabs").querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { state.tab = b.dataset.tab; renderAgreements(); });
+  $("#pending").innerHTML = a.pending.length
+    ? `<div class="warn">Договорённости ещё не извлечены для ${a.pending.length} встреч за период. Нажми «Извлечь договорённости».</div>` : "";
+  const me = $("#me").value, q = $("#q").value.trim().toLowerCase();
+  let items = lists[state.tab];
+  if (q) items = items.filter(x => [x.what, x.quote, x.owner, x.counterparty].join(" ").toLowerCase().includes(q));
+  items = [...items].sort((x, y) => (y.date + (y.time || "")).localeCompare(x.date + (x.time || "")));
+  if (!items.length) { $("#agreements").innerHTML = `<div class="empty">Пусто</div>`; return; }
+  $("#agreements").innerHTML = items.map(x => agCard(x, me)).join("");
+}
+
+function agCard(x, me, inDlg = false) {
+    const mine = x.owner === me || x.counterparty === me;
+    const who = [x.owner ? (x.owner === me ? `<span class="pill">я</span>` : esc(x.owner)) : "",
+                 x.counterparty ? "→ " + (x.counterparty === me ? `<span class="pill">мне</span>` : esc(x.counterparty)) : ""].join(" ").trim();
+    const dl = x.deadline_date || x.deadline_text;
+    const acts = x.hidden
+      ? `<span class="acts"><span class="muted">неактуально</span><button data-unhide="${x.key}">Вернуть</button></span>`
+      : `<span class="acts">${x.board_column
+          ? `<span class="pill b" data-goboard title="${esc(cardTitle(state.board.find(c => c.id === x.card_id)))}">на доске · ${COL_NAME[x.board_column] || ""}${x.card_size > 1 ? ` · в задаче из ${x.card_size}` : ""}</span>${x.task ? `<span class="pill" title="${esc(x.task_ref)}">задача ✓</span>` : ""}`
+          : `<button data-toboard="${x.key}" title="Положить на доску отдельной карточкой в «Новые»">+ на доску</button>${intoSelect(x.key)}`}
+        <button data-hide="${x.key}" title="Неактуально: скрыть из списка и убрать с доски">✕</button></span>`;
+    return `<div class="ag ${mine ? "mine" : ""} ${x.hidden ? "hid" : ""}"><div class="what" style="display:flex;gap:8px;align-items:flex-start"><span>${esc(x.what)}</span>${acts}</div>
+      <div class="meta">${who ? `<span>${who}</span>` : ""}${dl ? `<span class="dl">срок: ${esc(dl)}${x.deadline_date && x.deadline_text ? ` (${esc(x.deadline_text)})` : ""}</span>` : ""}
+      ${inDlg
+        ? `<a data-totime="${esc(x.time || "")}" title="Открыть расшифровку на этом месте">${esc(x.time || x.meeting_time)} → к расшифровке</a>`
+        : `<span>${x.date} ${esc(x.time || x.meeting_time)}</span><a class="mtitle" style="font-weight:500" data-open="${x.meeting}" data-tab="transcript" data-time="${esc(x.time)}" data-hl="${x.meeting}" title="Открыть расшифровку на этом месте">${esc(x.meeting_title || "встреча")}</a>
+      <a data-open="${x.meeting}" data-tab="versions" title="Версии извлечения для этой встречи">v${x.version_n}/${x.versions_total}${x.pinned ? " 📌" : ""} · ${esc(x.provider || x.model)}</a>`}</div>
+      ${x.quote ? `<blockquote>${esc(x.quote)}</blockquote>` : ""}</div>`;
+}
+
+// ---------- доска договорённостей ----------
+function showView(v) {
+  state.view = v === "board" ? "board" : "main";
+  localStorage.setItem("view", state.view);
+  $("#view-main").style.display = state.view === "main" ? "" : "none";
+  $("#view-board").style.display = state.view === "board" ? "" : "none";
+  document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === state.view));
+}
+
+function agByKey(key) {
+  const a = state.ag; if (!a) return null;
+  return [...a.i_promised, ...a.promised_to_me, ...a.other, ...(state.dlgAg || [])].find(x => x.key === key);
+}
+
+async function boardAct(url, body) {
+  const r = await post(url, body);
+  if (r.error) alert(r.error);
+  await load();
+}
+
+// действия с карточками договорённостей: на главной и в окне встречи
+function bindAgActions(box, inDlg = false) {
+  const act = async (url, body) => { await boardAct(url, body); if (inDlg && state.meeting) renderDlgAgreements(state.meeting.id); };
+  box.addEventListener("change", e => {
+    const t = e.target.closest("[data-into]");
+    if (!t || !t.value) return;
+    const x = agByKey(t.dataset.into);
+    if (x) act("/api/board/add", { item: x, card: t.value });
+  });
+  box.addEventListener("click", e => {
+    const t = e.target.closest("[data-toboard],[data-hide],[data-unhide],[data-goboard],[data-totime]");
+    if (!t) return;
+    e.stopPropagation();
+    if (t.dataset.totime !== undefined) { gotoTranscript(t.dataset.totime); return; }
+    if (t.dataset.goboard !== undefined) { if (inDlg) dlg.close(); showView("board"); return; }
+    if (t.dataset.toboard) { const x = agByKey(t.dataset.toboard); if (x) act("/api/board/add", { item: x }); return; }
+    if (t.dataset.unhide) { act("/api/agreements/hide", { key: t.dataset.unhide, hidden: false }); return; }
+    if (t.dataset.hide && confirm("Отметить договорённость как неактуальную? Она скроется из списка и пропадёт с доски.")) {
+      act("/api/agreements/hide", { key: t.dataset.hide, hidden: true });
+    }
+  });
+}
+bindAgActions($("#agreements"));
+bindAgActions($("#dlgAg"), true);
+
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+
+function taskRef(ref) {
+  if (!ref) return "";
+  return /^https?:\/\//i.test(ref) ? `<a href="${esc(ref)}" target="_blank" rel="noopener">${esc(ref.replace(/^https?:\/\//i, "").slice(0, 40))}</a>` : `<b>${esc(ref)}</b>`;
+}
+
+const cardTitle = c => !c ? "" : c.title || (c.items[0] || {}).what || "";
+
+function intoSelect(key) {
+  if (!state.board.length) return "";
+  const opts = COLS.flatMap(([col, name]) => state.board.filter(c => (c.column || "new") === col)
+    .map(c => { const t = cardTitle(c); return `<option value="${c.id}">${esc(name)}: ${esc(t.length > 70 ? t.slice(0, 70) + "…" : t)}${c.items.length > 1 ? ` (${c.items.length})` : ""}</option>`; }));
+  return `<select data-into="${key}" title="Добавить в существующую задачу на доске"><option value="">в задачу…</option>${opts.join("")}</select>`;
+}
+
+function whoHtml(x, me) {
+  return [x.owner ? (x.owner === me ? `<span class="pill">я</span>` : esc(x.owner)) : "",
+          x.counterparty ? "→ " + (x.counterparty === me ? `<span class="pill">мне</span>` : esc(x.counterparty)) : ""].join(" ").trim();
+}
+
+function itemMeta(x, me, done, td) {
+  const who = whoHtml(x, me), dl = x.deadline_date || x.deadline_text;
+  const late = x.deadline_date && x.deadline_date < td && !done;
+  return `<div class="meta">${who ? `<span>${who}</span>` : ""}${dl ? `<span class="${late ? "late" : "dl"}">срок: ${esc(dl)}${late ? " · просрочено" : ""}</span>` : ""}
+    <span>${esc(x.date)}</span><a class="mtitle" style="font-weight:500" data-open="${x.meeting}" data-tab="transcript" data-time="${esc(x.time)}" title="Открыть расшифровку на этом месте">${esc(x.meeting_title || "встреча")}</a></div>`;
+}
+
+const isEditing = (id, field) => state.edit && state.edit.id === id && state.edit.field === field;
+
+function renderBoard() {
+  const me = $("#me").value, q = $("#bq").value.trim().toLowerCase(), onlyMine = $("#bMine").checked;
+  let cards = state.board;
+  const vb = document.querySelector('[data-view="board"]'); if (vb) vb.textContent = `Доска · ${cards.length}`;
+  if (onlyMine) cards = cards.filter(c => c.items.some(x => x.owner === me || x.counterparty === me));
+  if (q) cards = cards.filter(c => [c.title, c.task_ref, ...c.items.flatMap(x => [x.what, x.quote, x.owner, x.counterparty, x.meeting_title])]
+    .join(" ").toLowerCase().includes(q));
+  const td = today();
+  $("#board").innerHTML = COLS.map(([col, name], ci) => {
+    const list = cards.filter(c => (c.column || "new") === col);
+    const html = list.map(c => {
+      const done = col === "done", group = c.items.length > 1;
+      const mine = c.items.some(x => x.owner === me || x.counterparty === me);
+      const title = isEditing(c.id, "title")
+        ? `<input type="text" data-edit-field="title" data-id="${c.id}" value="${esc(cardTitle(c))}" placeholder="название задачи">`
+        : `<span class="what">${esc(cardTitle(c))}</span>`;
+      const head = `<div class="ttl">${title}${group ? `<span class="cnt" title="Договорённостей в задаче">${c.items.length}</span>` : ""}
+        ${isEditing(c.id, "title") ? "" : `<button class="ib" data-edittitle="${c.id}" title="Переименовать задачу">✎</button>`}</div>`;
+      let body;
+      if (!group && !c.title) {
+        const x = c.items[0];
+        body = itemMeta(x, me, done, td) + (x.quote ? `<details><summary>цитата</summary>${esc(x.quote)}</details>` : "");
+      } else {
+        body = `<ul class="gi">${c.items.map(x => `<li><div class="it"><span>${esc(x.what)}</span>
+            ${group ? `<button class="ib" data-split="${x.key}" title="Вынести в отдельную карточку">↗</button>` : ""}
+            <button class="ib" data-hideitem="${x.key}" title="Неактуально: убрать из задачи и скрыть из списка">✕</button></div>
+            ${itemMeta(x, me, done, td)}${x.quote ? `<details><summary>цитата</summary>${esc(x.quote)}</details>` : ""}</li>`).join("")}</ul>`;
+      }
+      const task = c.task
+        ? (isEditing(c.id, "ref") || !c.task_ref
+            ? `<input type="text" data-edit-field="ref" data-id="${c.id}" value="${esc(c.task_ref)}" placeholder="номер или ссылка (Enter — сохранить)">`
+            : `${taskRef(c.task_ref)} <button class="ib" data-editref="${c.id}" title="Изменить">✎</button>`)
+        : "";
+      return `<div class="card ${mine ? "mine" : ""}" draggable="true" data-card="${c.id}">
+        ${head}${body}
+        <div class="row"><label class="chk" style="flex-direction:row;align-items:center;gap:4px;color:var(--text)"><input type="checkbox" data-task="${c.id}" ${c.task ? "checked" : ""}> задача создана</label>${task}</div>
+        <div class="row"><span class="mv">
+          ${ci > 0 ? `<button data-move="${c.id}" data-to="${COLS[ci - 1][0]}" title="В «${COLS[ci - 1][1]}»">←</button>` : ""}
+          ${ci < COLS.length - 1 ? `<button data-move="${c.id}" data-to="${COLS[ci + 1][0]}" title="В «${COLS[ci + 1][1]}»">→</button>` : ""}
+          <button data-del="${c.id}" title="Неактуально: убрать с доски и скрыть из списка${group ? " все договорённости задачи" : ""}">🗑</button></span></div>
+      </div>`;
+    }).join("");
+    return `<div class="bcol" data-col="${col}"><h3><span>${name}</span><span class="muted">${list.length}</span></h3>${html || `<div class="empty">Пусто</div>`}</div>`;
+  }).join("");
+  const inp = state.edit && $(`#board [data-edit-field="${state.edit.field}"][data-id="${CSS.escape(state.edit.id)}"]`);
+  if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+}
+
+const cardById = id => state.board.find(x => x.id === id);
+
+const moveCard = (id, column) => {
+  const c = cardById(id);
+  if (!c || c.column === column) return;
+  c.column = column; state.board = [...state.board.filter(x => x !== c), c]; renderBoard();  // сразу, без ожидания сервера
+  boardAct("/api/board/update", { id, column });
+};
+
+async function saveEdit(id, field, value) {
+  state.edit = null;
+  const c = cardById(id), v = value.trim();
+  const prop = field === "title" ? "title" : "task_ref";
+  const cur = field === "title" ? cardTitle(c) : c && c.task_ref;
+  if (!c || cur === v) { renderBoard(); return; }
+  c[prop] = v;
+  renderBoard();
+  await boardAct("/api/board/update", { id, [prop]: v });
+}
+
+$("#board").addEventListener("click", e => {
+  const t = e.target.closest("[data-move],[data-del],[data-editref],[data-edittitle],[data-split],[data-hideitem]");
+  if (!t) return;
+  const d = t.dataset;
+  if (d.move) moveCard(d.move, d.to);
+  else if (d.editref) { state.edit = { id: d.editref, field: "ref" }; renderBoard(); }
+  else if (d.edittitle) { state.edit = { id: d.edittitle, field: "title" }; renderBoard(); }
+  else if (d.split) boardAct("/api/board/split", { key: d.split });
+  else if (d.hideitem) {
+    if (confirm("Договорённость неактуальна? Она уйдёт из задачи и скроется из списка.")) boardAct("/api/agreements/hide", { key: d.hideitem, hidden: true });
+  }
+  else if (d.del) {
+    const c = cardById(d.del), n = c ? c.items.length : 1;
+    if (!confirm(n > 1 ? `Задача неактуальна? Карточка удалится с доски, а все ${n} договорённости скроются из списка.`
+                       : "Договорённость неактуальна? Карточка удалится с доски, а договорённость скроется из списка.")) return;
+    state.board = state.board.filter(x => x.id !== d.del); renderBoard();
+    boardAct("/api/board/remove", { id: d.del });
+  }
+});
+$("#board").addEventListener("change", e => {
+  const t = e.target.closest("[data-task]");
+  if (!t) return;
+  const c = cardById(t.dataset.task);
+  if (c) { c.task = t.checked; if (t.checked && !c.task_ref) state.edit = { id: c.id, field: "ref" }; }
+  renderBoard();
+  boardAct("/api/board/update", { id: t.dataset.task, task: t.checked });
+});
+$("#board").addEventListener("keydown", e => {
+  const t = e.target.closest("[data-edit-field]");
+  if (!t) return;
+  if (e.key === "Enter") { e.preventDefault(); t.blur(); }
+  if (e.key === "Escape") { t.dataset.cancel = "1"; state.edit = null; renderBoard(); }
+});
+$("#board").addEventListener("focusout", e => {
+  const t = e.target.closest("[data-edit-field]");
+  if (t && !t.dataset.cancel && document.body.contains(t)) saveEdit(t.dataset.id, t.dataset.editField, t.value);
+});
+// перетаскивание: на колонку — переместить, на другую карточку — объединить в одну задачу
+const clearDnd = () => document.querySelectorAll(".bcol.over, .card.merge").forEach(x => x.classList.remove("over", "merge"));
+$("#board").addEventListener("dragstart", e => {
+  const c = e.target.closest("[data-card]"); if (!c) return;
+  state.dragId = c.dataset.card;
+  e.dataTransfer.setData("text/plain", c.dataset.card); e.dataTransfer.effectAllowed = "move";
+  c.classList.add("dragging");
+});
+$("#board").addEventListener("dragend", e => {
+  const c = e.target.closest("[data-card]"); if (c) c.classList.remove("dragging");
+  state.dragId = null; clearDnd();
+});
+$("#board").addEventListener("dragover", e => {
+  const col = e.target.closest("[data-col]"); if (!col) return;
+  e.preventDefault();
+  const card = e.target.closest("[data-card]");
+  const target = card && card.dataset.card !== state.dragId ? card : null;
+  document.querySelectorAll(".bcol.over, .card.merge").forEach(x => {
+    if (x !== target && x !== col) x.classList.remove("over", "merge");
+  });
+  if (target) { target.classList.add("merge"); col.classList.remove("over"); }
+  else col.classList.add("over");
+});
+$("#board").addEventListener("drop", e => {
+  const col = e.target.closest("[data-col]"); if (!col) return;
+  e.preventDefault(); clearDnd();
+  const id = e.dataTransfer.getData("text/plain");
+  if (!id) return;
+  const card = e.target.closest("[data-card]");
+  if (card && card.dataset.card !== id) {
+    const src = cardById(id), dst = cardById(card.dataset.card);
+    if (src && dst) {  // сразу показать объединение, сервер подтвердит
+      if (!dst.title && dst.items.length === 1) dst.title = dst.items[0].what;
+      dst.items = [...dst.items, ...src.items]; state.board = state.board.filter(x => x !== src); renderBoard();
+    }
+    boardAct("/api/board/merge", { src: id, dst: card.dataset.card });
+  } else moveCard(id, col.dataset.col);
+});
+
+// ---------- встреча: наведение, открытие, переименование ----------
+document.addEventListener("mouseover", e => {
+  const el = e.target.closest("[data-hl]"); const id = el ? el.dataset.hl : null;
+  if (id === state.hov) return;
+  document.querySelectorAll(".hov").forEach(x => x.classList.remove("hov"));
+  state.hov = id;
+  if (id) document.querySelectorAll(`[data-hl="${CSS.escape(id)}"]`).forEach(x => x.classList.add("hov"));
+});
+document.addEventListener("click", e => {
+  const ed = e.target.closest("[data-edit]");
+  if (ed) { e.stopPropagation(); editTitle(ed.dataset.edit, ed.previousElementSibling); return; }
+  const op = e.target.closest("[data-open]");
+  if (op && !op.closest("dialog")) { e.preventDefault(); e.stopPropagation(); openMeeting(op.dataset.open, op.dataset.tab, op.dataset.time); }
+});
+
+function editTitle(id, anchor) {
+  if (!anchor || anchor.tagName === "INPUT") return;
+  const old = anchor.textContent;
+  const inp = document.createElement("input");
+  inp.className = "title-input"; inp.value = old; inp.placeholder = "пусто — вернуть автоматическое";
+  anchor.replaceWith(inp); inp.focus(); inp.select();
+  let done = false;
+  const finish = async save => {
+    if (done) return; done = true;
+    if (save && inp.value.trim() !== old) {
+      const r = await api("/api/meeting/title", { method: "POST", body: JSON.stringify({ id, title: inp.value }) });
+      if (r.error) alert(r.error);
+      if (state.meeting && state.meeting.id === id) { state.meeting.title = r.title; state.meeting.title_source = r.title_source; renderMeetingHeader(); }
+      load();
+    } else inp.replaceWith(anchor);
+  };
+  inp.onkeydown = ev => { if (ev.key === "Enter") finish(true); if (ev.key === "Escape") { ev.preventDefault(); finish(false); } };
+  inp.onblur = () => finish(true);
+}
+
+function renderMeetingHeader() {
+  const m = state.meeting;
+  const src = { user: "вручную", llm: "LLM", auto: "авто" }[m.title_source] || "";
+  $("#dlgTitle").innerHTML = `<div><span class="mtitle" id="dlgName">${esc(m.title)}</span><button class="ed" data-edit="${m.id}" title="Переименовать">✎</button><span class="src">${src}</span></div>
+    <div class="muted" style="font-size:12px">${m.date} ${m.start}–${m.end} · ${Math.round(m.duration_min)} мин · ${esc(m.participants.join(", "))}</div>`;
+}
+
+function showTab(tab) {
+  state.mtab = tab;
+  document.querySelectorAll("[data-mtab]").forEach(b => b.classList.toggle("on", b.dataset.mtab === tab));
+  for (const t of ["summary", "versions", "transcript"]) $("#tab-" + t).style.display = t === tab ? "" : "none";
+}
+document.querySelectorAll("[data-mtab]").forEach(b => b.onclick = () => showTab(b.dataset.mtab));
+
+async function openMeeting(id, tab = "summary", time = "") {
+  const m = await api("/api/meeting?id=" + encodeURIComponent(id));
+  const me = $("#me").value;
+  if (!state.meeting || state.meeting.id !== id) { state.dlgFilter = { person: "", sort: "time", hidden: false }; state.dlgAg = []; drawDlgAgreements(); }
+  state.meeting = m;
+  renderMeetingHeader();
+  $("#tab-transcript").innerHTML = m.lines.map(l =>
+    `<div class="ln ${l.speaker === me ? "me" : ""} ${time && l.time === time ? "hl" : ""}"><span class="t">${l.time}</span><span class="s">${esc(l.speaker)}:</span>${esc(l.text)}</div>`).join("")
+    || `<div class="muted">Речи нет.</div>`;
+  $("#tab-summary").innerHTML = `<div class="muted">Загрузка…</div>`;
+  showTab(tab || "summary");
+  if (!dlg.open) dlg.showModal();
+  await renderVersions(id);
+  await renderSummary(id);
+  if (tab === "transcript") { const hl = $("#tab-transcript .hl"); if (hl) hl.scrollIntoView({ block: "center" }); }
+}
+
+function gotoTranscript(time) {
+  showTab("transcript");
+  const lines = document.querySelectorAll("#tab-transcript .ln");
+  lines.forEach(l => l.classList.remove("hl"));
+  if (!time) return;
+  const ln = [...lines].find(l => l.querySelector(".t").textContent === time);
+  if (ln) { ln.classList.add("hl"); ln.scrollIntoView({ block: "center" }); }
+}
+
+// договорённости встречи карточками, с фильтром и группировкой по участникам
+async function renderDlgAgreements(id) {
+  const me = $("#me").value;
+  const a = await api(`/api/agreements?meeting=${encodeURIComponent(id)}&me=${encodeURIComponent(me)}`);
+  if (!state.meeting || state.meeting.id !== id) return;
+  state.dlgAg = [...a.i_promised, ...a.promised_to_me, ...a.other];
+  drawDlgAgreements();
+}
+
+function drawDlgAgreements() {
+  const me = $("#me").value, f = state.dlgFilter, all = state.dlgAg || [];
+  if (!all.length) { $("#dlgAgBar").innerHTML = ""; $("#dlgAg").innerHTML = ""; return; }
+  const vis = f.hidden ? all : all.filter(x => !x.hidden);
+  const cnt = {};
+  for (const x of vis) for (const p of new Set([x.owner, x.counterparty].filter(Boolean))) cnt[p] = (cnt[p] || 0) + 1;
+  const meFirst = (p, q) => (q === me) - (p === me) || p.localeCompare(q, "ru");
+  const people = Object.keys(cnt).sort(meFirst);
+  if (f.person && !cnt[f.person]) f.person = "";
+  const chip = (p, label, n) => `<button data-person="${esc(p)}" class="${f.person === p ? "on" : ""}">${label} · ${n}</button>`;
+  const hiddenN = all.length - all.filter(x => !x.hidden).length;
+  $("#dlgAgBar").innerHTML = `<div class="tabs">${chip("", "Все", vis.length)}${people.map(p => chip(p, p === me ? "я" : esc(p), cnt[p])).join("")}</div>
+    <div class="ctl"><label style="flex-direction:row;align-items:center;gap:6px">Сортировка
+      <select data-sort>${[["time", "по времени"], ["owner", "по исполнителю"], ["counterparty", "по адресату"]]
+        .map(([k, t]) => `<option value="${k}" ${f.sort === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      ${hiddenN ? `<label class="chk" style="flex-direction:row;align-items:center;gap:4px" title="Показать договорённости, отмеченные как неактуальные"><input type="checkbox" data-hid ${f.hidden ? "checked" : ""}> скрытые · ${hiddenN}</label>` : ""}</div>`;
+  $("#dlgAgBar").querySelectorAll("[data-person]").forEach(b => b.onclick = () => { f.person = b.dataset.person; drawDlgAgreements(); });
+  $("#dlgAgBar [data-sort]").onchange = e => { f.sort = e.target.value; drawDlgAgreements(); };
+  const hc = $("#dlgAgBar [data-hid]"); if (hc) hc.onchange = e => { f.hidden = e.target.checked; drawDlgAgreements(); };
+
+  let items = f.person ? vis.filter(x => x.owner === f.person || x.counterparty === f.person) : vis;
+  items = [...items].sort((x, y) => (x.time || "").localeCompare(y.time || ""));
+  if (!items.length) { $("#dlgAg").innerHTML = `<div class="empty">Пусто</div>`; return; }
+  if (f.sort === "time") { $("#dlgAg").innerHTML = items.map(x => agCard(x, me, true)).join(""); return; }
+  const groups = {};
+  for (const x of items) (groups[x[f.sort] || ""] ||= []).push(x);
+  const none = f.sort === "owner" ? "Исполнитель не указан" : "Адресат не указан";
+  $("#dlgAg").innerHTML = Object.keys(groups).sort((p, q) => !p - !q || meFirst(p, q)).map(p =>
+    `<h4 class="grp">${p ? (p === me ? "Я" : esc(p)) : none} <span class="muted" style="font-weight:400">· ${groups[p].length}</span></h4>
+     ${groups[p].map(x => agCard(x, me, true)).join("")}`).join("");
+}
+
+function listBlock(title, items) {
+  return items && items.length ? `<h4>${title}</h4><ul>${items.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+}
+
+async function renderSummary(id, generating = false) {
+  const me = $("#me").value;
+  const r = await api(`/api/summary?id=${encodeURIComponent(id)}&me=${encodeURIComponent(me)}`);
+  if (!state.meeting || state.meeting.id !== id) return;
+  const st = r.stats, sm = r.summary;
+  const spk = st.speakers.map(x => `<div class="spk ${x.name === me ? "me" : ""}"><span>${esc(x.name)}</span>
+      <span class="b"><i style="width:${Math.round(x.share * 100)}%"></i></span><span class="muted">${Math.round(x.share * 100)}%</span></div>`).join("");
+  const silent = st.silent.length ? `<div class="muted" style="font-size:12px">Без реплик: ${esc(st.silent.join(", "))}</div>` : "";
+  const prov = pv.list.find(p => p.id === $("#prov").value);
+  const provName = prov ? prov.name : "";
+  let llmBlock;
+  if (generating) {
+    llmBlock = `<div class="lead muted">Генерирую саммари через «${esc(provName)}»… Длинная встреча обрабатывается по частям; локальной модели может понадобиться несколько минут.</div>`;
+  } else if (sm) {
+    const topics = (sm.topics || []).map(t => `<h4>${esc(t.title)}</h4><ul>${t.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>`).join("");
+    llmBlock = `${sm.stale ? `<div class="warn">Расшифровка изменилась после создания саммари — можно пересоздать.</div>` : ""}
+      <div class="lead">${esc(sm.summary)}</div>${topics}
+      ${listBlock("Решения", sm.decisions)}${listBlock("Открытые вопросы", sm.open_questions)}
+      <div class="pv-actions"><span class="muted" style="font-size:12px">${esc(sm.provider || sm.model)} · ${fmtTs(sm.created_ms)}${sm.parts > 1 ? ` · по частям: ${sm.parts}` : ""}</span>
+        <button id="smGen">Пересоздать (${esc(provName)})</button></div>`;
+  } else {
+    llmBlock = `<div class="pv-actions"><button class="primary" id="smGen">Сделать саммари (${esc(provName)})</button>
+      <span class="muted" style="font-size:12px">LLM перескажет темы, решения и открытые вопросы и предложит название встречи.</span></div>`;
+  }
+  const v = state.versions && state.versions.meeting === id ? state.versions : null;
+  const shownRun = v && v.data.versions.find(x => x.run_id === v.data.shown);
+  const agList = shownRun ? `<h4>Договорённости (${shownRun.count}) <a class="mtitle" style="font-weight:400;font-size:12px" data-goto="versions">версии →</a></h4>
+      <ul>${shownRun.agreements.map(a => `<li>${esc(a.what)} <span class="muted">${esc(a.owner || "")}${a.counterparty ? " → " + esc(a.counterparty) : ""}</span></li>`).join("") || "<li class='muted'>нет</li>"}</ul>` : "";
+  $("#tab-summary").innerHTML = `<div class="sm">${llmBlock}
+    <h4>Кто сколько говорил <span class="muted" style="font-weight:400">· ${st.turns} реплик</span></h4>${spk}${silent}${agList}</div>`;
+  const g = $("#smGen");
+  if (g) g.onclick = async () => {
+    renderSummary(id, true);
+    const res = await api("/api/summary", { method: "POST", body: JSON.stringify({ id, provider: $("#prov").value }) });
+    if (res.error) { alert("Не удалось: " + res.error); }
+    else if (state.meeting && state.meeting.id === id) { state.meeting.title = res.meeting.title; state.meeting.title_source = res.meeting.title_source; renderMeetingHeader(); }
+    renderSummary(id); load();
+  };
+  const gt = $("#tab-summary [data-goto]"); if (gt) gt.onclick = () => showTab("versions");
+}
+
+const fmtTs = ms => { const d = new Date(ms); return d.toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" }) + " " + d.toTimeString().slice(0, 5); };
+
+function extractBlock(id, has, busy) {
+  const prov = pv.list.find(p => p.id === $("#prov").value);
+  const provName = prov ? prov.name : "";
+  if (busy) return `<div class="lead muted">Извлекаю договорённости через «${esc(provName)}»… Локальной модели может понадобиться несколько минут.</div>`;
+  const trivial = state.meeting && state.meeting.trivial;
+  return `<div class="pv-actions"><button class="${has ? "" : "primary"}" id="exGen">${has ? "Новая версия" : "Извлечь договорённости"} (${esc(provName)})</button>
+    <label class="chk" style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" id="exFull" ${$("#full").checked ? "checked" : ""}> весь текст</label>
+    <span class="muted" style="font-size:12px">${trivial ? "Встреча слишком короткая или с одним участником — договорённостей, скорее всего, нет."
+      : has ? "Старые версии сохранятся." : "LLM найдёт, кто что кому обещал и к какому сроку."}</span></div>`;
+}
+
+async function extractMeeting(id, has) {
+  const full = $("#exFull").checked;
+  $("#exBox").innerHTML = extractBlock(id, has, true);
+  const r = await api("/api/meeting/extract", { method: "POST", body: JSON.stringify({ id, full, provider: $("#prov").value }) });
+  if (r.error) alert("Не удалось: " + r.error);
+  if (state.meeting && state.meeting.id === id) { await renderVersions(id); renderSummary(id); }
+  load();
+}
+
+async function renderVersions(id) {
+  const v = await api("/api/versions?id=" + encodeURIComponent(id));
+  if (!state.meeting || state.meeting.id !== id) return;
+  state.versions = { meeting: id, data: v };
+  renderDlgAgreements(id);
+  const box = $("#vers");
+  const has = !!(v.versions && v.versions.length);
+  const top = `<div id="exBox">${extractBlock(id, has, false)}</div>`;
+  const bindEx = () => { const b = $("#exGen"); if (b) b.onclick = () => extractMeeting(id, has); };
+  if (!has) { box.innerHTML = top + `<div class="muted" style="margin-top:8px">Договорённости для этой встречи ещё не извлекались.</div>`; bindEx(); return; }
+  const rows = [...v.versions].reverse().map(r => {
+    const shown = r.run_id === v.shown, pinned = r.run_id === v.pinned;
+    const list = r.agreements.map(a => `<li>${esc(a.what)} <span class="muted">${esc(a.owner || "")}${a.counterparty ? " → " + esc(a.counterparty) : ""}${a.deadline_date || a.deadline_text ? " · срок: " + esc(a.deadline_date || a.deadline_text) : ""}</span></li>`).join("");
+    return `<details class="ver ${shown ? "shown" : ""}"><summary>
+        <b>v${r.n}</b> · ${fmtTs(r.created_ms)} · ${esc(r.provider || r.model)} <span class="muted">(${esc(r.model)}, ${r.mode === "full" ? "весь текст" : "фрагменты"})</span> · ${r.count} догов.
+        ${shown ? `<span class="pill">${pinned ? "📌 закреплена" : "показывается"}</span>` : ""}
+        <span class="vbtns">${shown && pinned ? `<button data-auto>Автовыбор</button>` : ""}
+          ${!shown || !pinned ? `<button data-pin="${r.run_id}">${shown ? "Закрепить" : "Показывать эту"}</button>` : ""}
+          <button data-delv="${r.run_id}">Удалить</button></span>
+      </summary><ul>${list || "<li class='muted'>пусто</li>"}</ul></details>`;
+  }).join("");
+  box.innerHTML = top + `<h3 style="font-size:14px;margin:10px 0 6px">Версии договорённостей (${v.versions.length})</h3>
+    <div class="muted" style="font-size:12px;margin-bottom:6px">По умолчанию показывается последняя версия активного провайдера, иначе самая свежая. Закреплённая версия показывается всегда.</div>${rows}`;
+  const act = async (url, body) => { const r = await api(url, { method: "POST", body: JSON.stringify(body) });
+    if (r.error) alert(r.error); await renderVersions(id); renderSummary(id); load(); };
+  box.querySelectorAll("[data-pin]").forEach(b => b.onclick = e => { e.preventDefault(); act("/api/versions/select", { meeting: id, run_id: b.dataset.pin }); });
+  box.querySelectorAll("[data-auto]").forEach(b => b.onclick = e => { e.preventDefault(); act("/api/versions/select", { meeting: id, run_id: "" }); });
+  box.querySelectorAll("[data-delv]").forEach(b => b.onclick = e => { e.preventDefault();
+    if (confirm("Удалить эту версию договорённостей?")) act("/api/versions/delete", { run_id: b.dataset.delv }); });
+  bindEx();
+}
+
+async function run() {
+  const body = { me: $("#me").value, from: $("#from").value, to: $("#to").value, full: $("#full").checked,
+                 force: $("#force").checked, provider: $("#prov").value };
+  if (body.force && !confirm("Сделать новую версию договорённостей для всех встреч периода? Старые версии сохранятся, но это повторные запросы к LLM.")) return;
+  const r = await api("/api/run", { method: "POST", body: JSON.stringify(body) });
+  $("#status").style.color = ""; $("#status").title = "";
+  if (r.error) { $("#status").textContent = r.error; $("#status").style.color = "var(--warn)"; return; }
+  if (!r.total) {
+    $("#status").textContent = body.force ? "За период нет встреч для обработки."
+      : "Новых встреч нет — всё за период уже обработано. Для новой версии отметь «заново».";
+    return;
+  }
+  $("#status").textContent = `Запущено: ${r.total} встреч…`;
+  poll();
+}
+
+let polling = false;
+async function poll(cont = false) {
+  if (polling && !cont) return;   // уже опрашиваем
+  polling = true;
+  const s = await api("/api/status").catch(() => ({ running: false }));
+  $("#run").disabled = s.running;
+  if (s.running) {
+    $("#status").textContent = `${s.auto ? "Автоизвлечение · " : ""}${s.provider || ""}: обработка ${s.done}/${s.total} · ${s.current}`;
+    if (s.done && s.done % 3 === 0) load();
+    setTimeout(() => poll(true), 1500);
+    return;
+  }
+  polling = false;
+  if (s.total) {
+    $("#status").textContent = `Готово: ${s.done}/${s.total}` +
+      (s.errors.length ? ` · ошибок: ${s.errors.length} — ${s.errors[0].split(": ").slice(1).join(": ").slice(0, 160)}` : "");
+    $("#status").style.color = s.errors.length ? "var(--warn)" : "";
+    $("#status").title = s.errors.join("\n");
+    load();
+  }
+}
+
+// ---------- настройки приложения и автообновление ----------
+const AF = ["auto_refresh", "auto_extract", "auto_extract_idle_min", "auto_extract_window_h", "notifications", "launch_at_login"];
+let appSt = {}, rev = null, revTimer = null;
+
+async function openAppSettings() {
+  appSt = await api("/api/app-settings");
+  for (const f of AF) { const el = $("#a_" + f); if (el.type === "checkbox") el.checked = !!appSt[f]; else el.value = appSt[f]; }
+  $("#a_launch_at_login").disabled = !appSt.in_app;
+  $("#a_login_hint").textContent = appSt.in_app ? "" : "Автозапуск доступен, когда страница открыта в приложении Meetings Digest.";
+  $("#a_transcripts_dir").value = appSt.transcripts_dir || "";
+  dirHint(appSt);
+  $("#aOut").textContent = "";
+  if (!adlg.open) adlg.showModal();
+}
+window.openAppSettings = openAppSettings;
+// ---------- справка ----------
+async function openHelp() {
+  const [c, a] = await Promise.all([api("/api/config"), api("/api/app-settings")]);
+  $("#hVer").textContent = c.version ? "v" + c.version : "";
+  $("#hData").textContent = c.data_dir || "";
+  const ok = (b, yes, no) => `<li>${b ? "✅" : "⬜"} ${b ? yes : no}</li>`;
+  $("#hCheck").innerHTML =
+    ok(a.dir_ok && a.dir_files > 0, `Папка с расшифровками: найдено встреч — ${a.dir_files}`, "Папка с расшифровками не найдена или пуста — укажи её в ⚙") +
+    ok(!!(c.me || localStorage.getItem("me")), `Выбран «я»: ${esc($("#me").value)}`, "Не выбран «я»: выбери себя в списке вверху") +
+    ok(c.llm_configured && c.key_set, `LLM настроена: ${esc(c.model || "")}`, "LLM: укажи адрес, модель и ключ API в «⚙ LLM» (локальным моделям ключ не нужен)");
+  if (!hdlg.open) hdlg.showModal();
+  localStorage.setItem("helpSeen", "1");
+}
+window.openHelp = openHelp;
+$("#helpBtn").onclick = openHelp;
+
+function dirHint(st) {
+  let t = !st.dir_ok ? "⚠ Папка не найдена" : `Найдено файлов встреч: ${st.dir_files}`;
+  if (st.dir_env) t += " · задана переменная TRANSCRIPTS_DIR — она важнее этой настройки";
+  $("#a_dir_hint").textContent = t;
+}
+$("#aPick").onclick = async () => {
+  $("#aPick").disabled = true;
+  try {
+    const r = await api("/api/pick-dir", { method: "POST", body: "{}" });
+    if (r.path) $("#a_transcripts_dir").value = r.path;
+  } finally { $("#aPick").disabled = false; }
+};
+$("#appBtn").onclick = openAppSettings;
+$("#aSave").onclick = async () => {
+  const body = {};
+  for (const f of AF) { const el = $("#a_" + f); body[f] = el.type === "checkbox" ? el.checked : Number(el.value); }
+  if (!appSt.in_app) delete body.launch_at_login;
+  const dir = $("#a_transcripts_dir").value.trim(), dirChanged = dir !== appSt.transcripts_dir;
+  if (dirChanged) body.transcripts_dir = dir;
+  const r = await api("/api/app-settings", { method: "POST", body: JSON.stringify(body) });
+  appSt = r; dirHint(r);
+  if (!r.error && dirChanged) { $("#aOut").innerHTML = `<span class="ok">Сохранено, перезагружаю…</span>`; setTimeout(() => location.reload(), 600); return; }
+  $("#aOut").innerHTML = r.error ? `<span class="bad">${esc(r.error)}</span>` : `<span class="ok">Сохранено</span>`;
+  setupAutoRefresh();
+};
+
+function setupAutoRefresh() {
+  clearInterval(revTimer); revTimer = null;
+  if (!appSt.auto_refresh) return;
+  revTimer = setInterval(async () => {
+    try {
+      const r = await api("/api/rev");
+      if (rev && r.rev !== rev && !dlg.open && !pdlg.open && !adlg.open && !document.querySelector(".title-input") && !state.edit) load();
+      if (r.job_running) poll();
+      rev = r.rev;
+    } catch (e) {}
+  }, 60000);
+}
+
+// ---------- провайдеры ----------
+const PF = ["name","base_url","model","api_key","api_key_env","temperature","max_chars","timeout","reasoning_effort","json_mode","verify_ssl","api_key_clear"];
+let pv = { list: [], active: "", sel: "" };
+
+function setProviders(data) {
+  pv.list = data.providers.map(p => ({ ...p, api_key: "" }));
+  pv.active = data.active_provider;
+  $("#prov").innerHTML = pv.list.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+  $("#prov").value = pv.active;
+  providerStatus();
+}
+
+function providerStatus() {
+  const p = pv.list.find(x => x.id === $("#prov").value); if (!p) return;
+  const key = p.has_key ? "ключ сохранён" : p.env_key_set ? `ключ из $${p.api_key_env}` : "ключ не задан";
+  $("#status").style.color = "";
+  $("#status").textContent = `${p.model} · ${key}`;
+}
+
+function readForm() {
+  const p = pv.list.find(x => x.id === pv.sel); if (!p) return;
+  for (const f of PF) {
+    const el = $("#f_" + f);
+    p[f] = el.type === "checkbox" ? el.checked : el.type === "number" ? Number(el.value) : el.value.trim();
+  }
+}
+
+function renderProviders() {
+  $("#pvList").innerHTML = pv.list.map(p =>
+    `<button data-pid="${esc(p.id)}" class="${p.id === pv.sel ? "on" : ""}">${p.id === pv.active ? "● " : ""}${esc(p.name || "(без имени)")}
+     <div class="muted" style="font-size:11px">${esc(p.model)}</div></button>`).join("");
+  $("#pvList").querySelectorAll("[data-pid]").forEach(b => b.onclick = () => { readForm(); pv.sel = b.dataset.pid; renderProviders(); });
+  const p = pv.list.find(x => x.id === pv.sel); if (!p) return;
+  for (const f of PF) {
+    const el = $("#f_" + f);
+    if (el.type === "checkbox") el.checked = !!p[f]; else el.value = p[f] ?? "";
+  }
+  $("#f_api_key").placeholder = p.has_key ? "сохранён — оставь пустым, чтобы не менять" : "не задан";
+  $("#pvActive").disabled = p.id === pv.active;
+  $("#pvDel").disabled = pv.list.length < 2;
+  $("#pvTestOut").textContent = "";
+}
+
+async function openProviders() {
+  setProviders(await api("/api/providers"));
+  pv.sel = $("#prov").value || pv.active;
+  renderProviders();
+  pdlg.showModal();
+}
+
+async function saveProviders(msg) {
+  readForm();
+  const r = await api("/api/providers", { method: "POST", body: JSON.stringify({ active: pv.active, providers: pv.list }) });
+  if (r.error) { $("#pvTestOut").innerHTML = `<span class="bad">${esc(r.error)}</span>`; return false; }
+  const sel = pv.sel; setProviders(r); pv.sel = pv.list.some(p => p.id === sel) ? sel : pv.active;
+  renderProviders();
+  $("#pvTestOut").innerHTML = `<span class="ok">${esc(msg || "Сохранено")}</span>`;
+  return true;
+}
+
+$("#pvSave").onclick = () => saveProviders();
+$("#pvAdd").onclick = () => {
+  readForm();
+  const id = Math.random().toString(16).slice(2, 10);
+  pv.list.push({ id, name: "Новый провайдер", base_url: "https://", model: "", api_key: "", api_key_env: "LLM_API_KEY", reasoning_effort: "",
+                 temperature: 0, max_chars: 24000, timeout: 300, json_mode: true, verify_ssl: true, has_key: false });
+  pv.sel = id; renderProviders(); $("#f_name").select();
+};
+$("#pvDel").onclick = () => {
+  const p = pv.list.find(x => x.id === pv.sel);
+  if (!p || !confirm(`Удалить провайдера «${p.name}»?`)) return;
+  pv.list = pv.list.filter(x => x.id !== pv.sel);
+  if (pv.active === p.id) pv.active = pv.list[0].id;
+  pv.sel = pv.active;
+  saveProviders("Удалено");
+};
+$("#pvActive").onclick = () => { readForm(); pv.active = pv.sel; saveProviders("Сохранено, провайдер активен"); };
+$("#pvTest").onclick = async () => {
+  readForm();
+  const p = pv.list.find(x => x.id === pv.sel);
+  $("#pvTestOut").textContent = "Проверяю…";
+  const r = await api("/api/providers/test", { method: "POST", body: JSON.stringify({ provider: p }) });
+  $("#pvTestOut").innerHTML = r.ok
+    ? `<span class="ok">✓ Работает (${r.ms} мс). Ответ: ${esc(r.reply)}</span>`
+    : `<span class="bad">✗ ${esc(r.error)}</span>`;
+};
+
+init();
+</script>
+</body>
+</html>

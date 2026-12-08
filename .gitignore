@@ -1,0 +1,28 @@
+# Личные настройки: ключи API, адреса провайдеров, «я»
+config.json
+seed_config.json
+
+# Данные встреч: договорённости, саммари, названия
+cache/
+
+# Сборки и загрузки
+macapp/build/
+macapp/dist/
+macapp/.cache/
+winapp/dist/
+*.dmg
+*.exe
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Отчёты, которые строит cli.py report
+report*.md
+
+# Системное
+.DS_Store
+.vscode/
+.idea/

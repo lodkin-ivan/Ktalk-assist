@@ -1,0 +1,28 @@
+{
+  "transcripts_dir": "~/Library/Application Support/ktalk-assist/transcripts",
+  "me": "",
+  "active_provider": "default",
+  "providers": [
+    {
+      "id": "default",
+      "name": "OpenAI",
+      "base_url": "https://api.openai.com/v1",
+      "model": "gpt-4o-mini",
+      "api_key_env": "LLM_API_KEY",
+      "api_key": "",
+      "temperature": 0.0,
+      "json_mode": true,
+      "verify_ssl": true,
+      "max_chars": 24000,
+      "timeout": 300,
+      "reasoning_effort": ""
+    }
+  ],
+  "app": {
+    "auto_refresh": true,
+    "auto_extract": true,
+    "auto_extract_idle_min": 10,
+    "auto_extract_window_h": 24,
+    "notifications": true
+  }
+}
